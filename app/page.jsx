@@ -17,9 +17,9 @@ export default function LandingPage() {
   const kalori = contoh.reduce((s, r) => s + r.kalori, 0);
 
   return (
-    <div className="min-h-screen bg-surface text-slate-800">
+    <div className="flex min-h-screen flex-col justify-between bg-surface text-slate-800">
       {/* Navigasi */}
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5">
+      <header className="mx-auto flex w-full max-w-[1440px] items-center justify-between px-5 py-4 sm:px-8 lg:px-12">
         <Link href="/" className="flex items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.png" alt="Logo NutriKos" className="h-10 w-10 rounded-xl bg-white object-contain p-1 shadow-sm" />
@@ -32,12 +32,12 @@ export default function LandingPage() {
       </header>
 
       {/* Hero */}
-      <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-5 pb-12 pt-6 lg:grid-cols-2 lg:pt-12">
+      <section className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center gap-8 px-5 py-4 sm:px-8 lg:grid-cols-2 lg:gap-12 lg:px-12 lg:py-6">
         <div className="min-w-0">
-          <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl">
+          <h1 className="text-4xl font-extrabold leading-tight sm:text-5xl xl:text-6xl">
             Makan bergizi, <span className="text-brand-dark">uang saku aman.</span>
           </h1>
-          <p className="mt-4 max-w-md text-base text-slate-600 sm:text-lg">
+          <p className="mt-4 max-w-xl text-base text-slate-600 sm:text-lg xl:text-xl">
             Atur menu sehat harian sesuai bujet dan alat masak di kos.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
@@ -51,7 +51,7 @@ export default function LandingPage() {
         </div>
 
         {/* Contoh tampilan */}
-        <div className="min-w-0 rounded-3xl bg-white p-5 shadow-xl sm:p-6" aria-label="Contoh menu hari ini">
+        <div className="min-w-0 w-full rounded-3xl bg-white p-5 shadow-xl sm:p-6" aria-label="Contoh menu hari ini">
           <div className="mb-4 flex items-center justify-between">
             <div>
               <div className="text-xs font-semibold text-slate-500">Contoh menu hari ini</div>
@@ -82,7 +82,7 @@ export default function LandingPage() {
       </section>
 
       {/* Fitur */}
-      <section className="mx-auto max-w-6xl px-5 py-10">
+      <section className="mx-auto w-full max-w-[1440px] px-5 py-4 sm:px-8 lg:px-12">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {FITUR.map(({ Icon, judul, teks }) => (
             <div key={judul} className="rounded-2xl bg-white p-5 shadow-sm">
@@ -94,7 +94,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <footer className="mx-auto max-w-6xl px-5 py-6 text-center text-xs text-slate-400">
+      <footer className="mx-auto w-full max-w-[1440px] px-5 py-4 text-center text-xs text-slate-400 sm:px-8 lg:px-12">
         © 2026 NutriKos
       </footer>
     </div>
