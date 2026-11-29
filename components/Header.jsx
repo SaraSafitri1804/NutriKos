@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, CheckCheck, Clock, HeartPulse, Home, Menu, Refrigerator, Search, ShoppingBag, UserCheck, UtensilsCrossed, X } from 'lucide-react';
+import { Bell, CheckCheck, Clock, HeartPulse, Home, Menu, Refrigerator, Search, ShieldCheck, ShoppingBag, UserCheck, UtensilsCrossed, X } from 'lucide-react';
 import { useApp } from './AppProvider';
 import { cekKelengkapanProfil, getRecipe, RECIPES, rupiah, SLOT_LABEL, targetGizi } from '@/lib/data';
 import { ideasFromStock, nutrisiDari } from '@/lib/recommend';
@@ -312,6 +312,17 @@ export default function Header() {
             </div>
           )}
         </div>
+
+        {profile?.role === 'admin' && (
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 transition"
+            title="Buka Dashboard Admin"
+          >
+            <ShieldCheck size={14} />
+            <span className="hidden md:inline">Dashboard Admin</span>
+          </Link>
+        )}
 
         <Link href="/profil" className="flex items-center gap-2.5 border-l border-slate-200 pl-3" aria-label="Profil Saya">
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-light text-xl ring-2 ring-brand-mint overflow-hidden shrink-0">

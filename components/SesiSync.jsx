@@ -42,7 +42,7 @@ export default function SesiSync() {
         const { data: { user } } = await sb.auth.getUser();
         if (!user) { gagalMuat.current = true; return; }
         const [pg, kos, stok] = await Promise.all([
-          sb.from('pengguna').select('nama,email,kampus,program_studi,semester,avatar').eq('id', user.id).maybeSingle(),
+          sb.from('pengguna').select('nama,email,kampus,program_studi,semester,avatar,role').eq('id', user.id).maybeSingle(),
           sb.from('profil_kos').select('budget_harian,alat_masak,alergi_pantangan,jenis_kelamin,lokasi').eq('pengguna_id', user.id).maybeSingle(),
           sb.from('bahan_sisa').select('nama').eq('pengguna_id', user.id).order('dibuat_pada', { ascending: true }),
         ]);
@@ -58,6 +58,7 @@ export default function SesiSync() {
           prodi: pg.data?.program_studi || '',
           semester: pg.data?.semester ? String(pg.data.semester) : '1',
           avatar: pg.data?.avatar || dasar.avatar,
+          role: pg.data?.role || 'user',
           budget: kos.data?.budget_harian ?? dasar.budget,
           alat: kos.data?.alat_masak ?? dasar.alat,
           pantangan: kos.data?.alergi_pantangan ?? dasar.pantangan,

@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { Home, UtensilsCrossed, ShoppingBag, HeartPulse, User, Settings, Refrigerator, X, LogOut } from 'lucide-react';
+import { Home, UtensilsCrossed, ShoppingBag, HeartPulse, User, Settings, Refrigerator, ShieldCheck, X, LogOut } from 'lucide-react';
 import { useApp } from './AppProvider';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
@@ -29,7 +29,7 @@ function Logo({ onClick }) {
 export default function Sidebar() {
   const path = usePathname();
   const router = useRouter();
-  const { getShoppingItems, checked, isSidebarOpen, closeSidebar, reset } = useApp();
+  const { profile, getShoppingItems, checked, isSidebarOpen, closeSidebar, reset } = useApp();
 
   // Tangani tombol Escape dan kunci scroll background saat drawer sidebar terbuka
   useEffect(() => {
@@ -58,6 +58,16 @@ export default function Sidebar() {
 
   const navContent = (
     <nav className="flex-1 space-y-1.5 pl-4 pr-0">
+      {profile?.role === 'admin' && (
+        <Link
+          href="/admin"
+          onClick={closeSidebar}
+          className="mb-3 mr-4 flex items-center gap-3.5 rounded-2xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white shadow-md hover:bg-emerald-500 transition-colors"
+        >
+          <ShieldCheck size={20} className="text-emerald-100" />
+          <span>Dashboard Admin</span>
+        </Link>
+      )}
       {NAV_ITEMS.map(({ href, label, Icon }) => {
         const isActive = aktif(href);
         return (
