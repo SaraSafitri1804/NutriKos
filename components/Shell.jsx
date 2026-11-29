@@ -12,7 +12,7 @@ export const RUTE_AKUN = ['/', '/mulai', '/login', '/register', '/lupa-sandi', '
 
 export default function Shell({ children }) {
   const path = usePathname();
-  if (RUTE_AKUN.includes(path)) return <>{children}</>;
+  if (RUTE_AKUN.includes(path) || path === '/admin' || path.startsWith('/admin/')) return <>{children}</>;
   return (
     <div className="flex min-h-screen w-full max-w-full overflow-x-hidden bg-surface">
       <SesiSync />

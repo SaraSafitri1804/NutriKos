@@ -36,10 +36,34 @@ export async function middleware(request) {
 
   if (path.startsWith('/api/')) {
     if (!user) return NextResponse.json({ error: 'Silakan masuk terlebih dahulu.' }, { status: 401 });
+
+    // Cek status akun & role admin untuk API (aman jika migrasi belum dijalankan pada API biasa)
+    const { data: profil, error: profilErr } = await supabase
+      .from('pengguna')
+      .select('role, status_akun, dihapus_pada')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (!profilErr && profil && (profil.status_akun === 'nonaktif' || profil.dihapus_pada)) {
+      return NextResponse.json(
+        { error: 'Akun kamu sedang dinonaktifkan oleh Admin.' },
+        { status: 403 }
+      );
+    }
+
+    if (path.startsWith('/api/admin')) {
+      if (profilErr || !profil || profil.role !== 'admin') {
+        return NextResponse.json(
+          { error: 'Akses ditolak. Endpoint ini khusus untuk Admin.' },
+          { status: 403 }
+        );
+      }
+    }
+
     return response;
   }
 
-  // Jika pengunjung belum login mencoba membuka halaman aplikasi, arahkan ke login
+  // Jika pengunjung belum login mencoba membuka halaman aplikasi atau admin, arahkan ke login
   if (!user && !RUTE_AKUN.includes(path)) {
     const tujuan = request.nextUrl.clone();
     tujuan.pathname = '/login';
@@ -54,12 +78,44 @@ export async function middleware(request) {
     return alihkan(tujuan);
   }
 
-  // Jika pengguna SUDAH login membuka landing page ('/' atau '/mulai'), langsung bawa ke /beranda
-  if (user && (path === '/' || path === '/mulai')) {
-    const tujuan = request.nextUrl.clone();
-    tujuan.pathname = '/beranda';
-    tujuan.search = '';
-    return alihkan(tujuan);
+  // Validasi status akun & hak akses Admin untuk pengguna yang sudah login
+  if (user) {
+    const isAdminRoute = path === '/admin' || path.startsWith('/admin/');
+    const isLanding = path === '/' || path === '/mulai';
+    const isProtectedApp = !RUTE_AKUN.includes(path);
+
+    if (isAdminRoute || isLanding || isProtectedApp) {
+      const { data: profil, error: profilErr } = await supabase
+        .from('pengguna')
+        .select('role, status_akun, dihapus_pada')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      // Jika akun dinonaktifkan atau dihapus, paksa keluar dan arahkan ke halaman login
+      if (!profilErr && profil && (profil.status_akun === 'nonaktif' || profil.dihapus_pada)) {
+        await supabase.auth.signOut();
+        const tujuan = request.nextUrl.clone();
+        tujuan.pathname = '/login';
+        tujuan.search = '?status=nonaktif';
+        return alihkan(tujuan);
+      }
+
+      // Pengguna biasa tidak boleh mengakses /admin atau /admin/*
+      if (isAdminRoute && (profilErr || !profil || profil.role !== 'admin')) {
+        const tujuan = request.nextUrl.clone();
+        tujuan.pathname = '/beranda';
+        tujuan.search = '';
+        return alihkan(tujuan);
+      }
+
+      // Jika pengguna SUDAH login membuka landing page ('/' atau '/mulai'), arahkan sesuai role
+      if (isLanding) {
+        const tujuan = request.nextUrl.clone();
+        tujuan.pathname = !profilErr && profil?.role === 'admin' ? '/admin' : '/beranda';
+        tujuan.search = '';
+        return alihkan(tujuan);
+      }
+    }
   }
 
   return response;

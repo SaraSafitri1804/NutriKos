@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Mail, Lock, ArrowRight } from 'lucide-react';
 import { AuthCard, Field, InputSandi, Pesan, kelasInput } from '@/components/auth/AuthCard';
 import { supabaseBrowser } from '@/lib/supabase/client';
@@ -16,18 +16,46 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    const status = new URLSearchParams(window.location.search).get('status');
+    if (status === 'nonaktif') {
+      setError('Akun kamu sedang dinonaktifkan oleh Admin. Hubungi pengelola NutriKos untuk informasi lebih lanjut.');
+    }
+  }, []);
+
   const masuk = async (e) => {
     e.preventDefault();
     setError('');
     if (!email.trim() || !sandi) return setError('Isi email dan kata sandi.');
     setLoading(true);
     try {
-      const { error: err } = await supabaseBrowser().auth.signInWithPassword({ email: email.trim(), password: sandi });
+      const sb = supabaseBrowser();
+      const { data, error: err } = await sb.auth.signInWithPassword({ email: email.trim(), password: sandi });
       if (err) { setError(terjemahError(err.message)); setLoading(false); return; }
+
+      let tujuanDefault = '/beranda';
+      if (data?.user?.id) {
+        const { data: profil, error: profilErr } = await sb
+          .from('pengguna')
+          .select('role, status_akun, dihapus_pada')
+          .eq('id', data.user.id)
+          .maybeSingle();
+
+        if (!profilErr && profil && (profil.status_akun === 'nonaktif' || profil.dihapus_pada)) {
+          await sb.auth.signOut();
+          setError('Akun kamu sedang dinonaktifkan oleh Admin. Hubungi pengelola NutriKos untuk informasi lebih lanjut.');
+          setLoading(false);
+          return;
+        }
+        if (!profilErr && profil?.role === 'admin') {
+          tujuanDefault = '/admin';
+        }
+      }
+
       reset();
       const next = new URLSearchParams(window.location.search).get('next');
       const aman = next && next.startsWith('/') && !next.startsWith('//') && !['/login', '/register'].includes(next);
-      router.push(aman ? next : '/beranda');
+      router.push(aman ? next : tujuanDefault);
       router.refresh();
     } catch (ex) {
       setError(terjemahError(ex.message));
