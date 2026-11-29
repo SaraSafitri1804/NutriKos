@@ -35,7 +35,8 @@ export async function middleware(request) {
   };
 
   if (path.startsWith('/api/')) {
-    if (!user) return NextResponse.json({ error: 'Silakan masuk terlebih dahulu.' }, { status: 401 });
+    const isPublicApi = path === '/api/menu' || path === '/api/cek-supabase';
+    if (!user && !isPublicApi) return NextResponse.json({ error: 'Silakan masuk terlebih dahulu.' }, { status: 401 });
 
     // Cek status akun & role admin untuk API (aman jika migrasi belum dijalankan pada API biasa)
     const { data: profil, error: profilErr } = await supabase

@@ -10,6 +10,7 @@ import {
   UserPlus,
   Users,
   UserX,
+  UtensilsCrossed,
 } from 'lucide-react';
 
 export default function AdminDashboardPage() {
@@ -233,12 +234,20 @@ export default function AdminDashboardPage() {
             <h2 className="text-base font-extrabold text-slate-800">Pengguna Terbaru</h2>
             <p className="text-xs text-slate-500">Akun yang baru mendaftar di NutriKos</p>
           </div>
-          <Link
-            href="/admin/pengguna"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors"
-          >
-            Kelola Semua Pengguna <ArrowRight size={14} />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/admin/menu"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-600 bg-white px-3.5 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 transition-colors"
+            >
+              <UtensilsCrossed size={14} /> Kelola Resep Makanan
+            </Link>
+            <Link
+              href="/admin/pengguna"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 transition-colors"
+            >
+              Kelola Pengguna <ArrowRight size={14} />
+            </Link>
+          </div>
         </div>
 
         <div className="mt-4 overflow-x-auto">

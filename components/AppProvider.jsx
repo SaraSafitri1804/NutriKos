@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { DEFAULT_PROFILE } from '@/lib/data';
+import { DEFAULT_PROFILE, daftarkanResepKustom } from '@/lib/data';
 import { recommendDaily, buildShopping } from '@/lib/recommend';
 import { supabaseBrowser } from '@/lib/supabase/client';
 
@@ -56,6 +56,18 @@ export default function AppProvider({ children }) {
       setState((s) => ({ ...s, plan: recommendDaily(s.profile) }));
     }
     setReady(true);
+  }, []);
+
+  // Sinkronisasi katalog resep dari database (termasuk menu yang ditambahkan Admin)
+  useEffect(() => {
+    fetch('/api/menu')
+      .then((r) => r.json())
+      .then((res) => {
+        if (Array.isArray(res?.data) && res.data.length > 0) {
+          daftarkanResepKustom(res.data);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   // Deteksi otomatis token reset password (recovery) baik dari hash URL maupun event Supabase
