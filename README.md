@@ -67,6 +67,35 @@ Mahasiswa perantau sering kali menghadapi kendala dalam menjaga pola makan sehat
 - **Bottom Navigation Mobile:** 5 tab akses instan (*Beranda, Menu, Bahan, Belanja, Gizi*) yang pas di genggaman smartphone.
 - **Autentikasi & RLS:** Pendaftaran akun dengan validasi kata sandi kuat, login aman via Supabase Auth, proteksi rute halaman via SSR Next.js Middleware (`middleware.js`), serta isolasi data per akun pengguna.
 
+### 10. 🛡️ Dashboard Admin & Panel Manajemen Terintegrasi (`/admin`)
+Panel administratif tingkat tinggi yang dibangun khusus untuk mengelola operasional NutriKos secara menyeluruh, aman, dan *real-time*:
+- **Role-Based Access Control (RBAC):** Sistem autentikasi bertingkat (*Admin* vs *User*) yang divalidasi ketat di sisi server (`middleware.js` & API server-side). Kunci rahasia `SUPABASE_SERVICE_ROLE_KEY` terlindungi di lingkungan server dan tidak pernah bocor ke client.
+- **Ringkasan Statistik Realtime (`/admin`):**
+  - Kartu statistik data asli Supabase: Total Pengguna Terdaftar, Pengguna Aktif, Akun Dinonaktifkan, dan Pertumbuhan Pengguna Baru Bulan Ini.
+  - Grafik pertumbuhan tren pendaftaran pengguna 6 bulan terakhir.
+  - Tabel aktivitas admin terbaru dan daftar akun yang baru bergabung.
+- **Manajemen Pengguna Lengkap (`/admin/pengguna`):**
+  - **Tabel Interaktif:** Pencarian instan (nama/email), filter kampus, program studi, semester, status akun, dan paginasi rapi.
+  - **Detail Komprehensif:** Meninjau identitas, data akademik, bujet harian, alat masak, pantangan alergi, lokasi kos, serta jumlah stok bahan sisa & menu favorit mahasiswa.
+  - **Tambah & Edit Pengguna:** Menambahkan akun langsung dari dashboard atau memperbarui data mahasiswa.
+  - **Nonaktifkan & Aktifkan Kembali (Suspend):** Memblokir akun yang melanggar aturan secara aman. Mahasiswa yang dinonaktifkan otomatis dikeluarkan dari sesi dan tidak dapat login kembali sampai diaktifkan admin.
+  - **Reset Kata Sandi Instan:** Admin dapat mereset kata sandi mahasiswa langsung dari dashboard (mendukung pembuat sandi acak aman).
+  - **Penghapusan Bertahap & Permanen:** Pilihan *soft delete* (pengarsipan bertahap) atau *hard delete* (penghapusan permanen dari database & Supabase Auth).
+  - **Ekspor Data CSV:** Mengunduh seluruh data mahasiswa per kampus/prodi ke format spreadsheet/Excel.
+- **Manajemen Katalog Resep Makanan (`/admin/menu`):**
+  - Mengelola 50+ resep bawaan dan menambahkan menu masakan baru langsung dari dashboard tanpa mengubah kode program.
+  - Input dinamis: nama, slot makan (Sarapan/Siang/Malam), emoji, waktu masak, nilai gizi (Kalori, Protein, Serat, Karbohidrat), alat masak, tags pantangan, baris bahan masakan beserta estimasi harga warung, dan langkah-langkah memasak.
+  - Fitur nonaktifkan/sembunyikan resep sementara atau hapus resep.
+  - Seluruh resep baru disinkronkan otomatis ke aplikasi seluruh mahasiswa melalui `/api/menu`.
+- **Pengumuman Global Mahasiswa (`/admin/pengumuman`):**
+  - Menyiarkan informasi, tips hemat gizi, atau pengumuman penting yang langsung tampil sebagai Banner Menarik di Beranda (`/beranda`) seluruh mahasiswa.
+  - Mendukung tipe pesan (Informasi, Tips, Peringatan, Positif) dan tombol tautan aksi.
+- **Log Aktivitas Admin (`/admin/aktivitas`):**
+  - Pencatatan otomatis (*audit trail*) setiap tindakan administratif: siapa admin yang bertindak, jenis aksi, target akun/resep, dan waktu kejadian secara kronologis.
+- **Navigasi Bolak-Balik yang Responsif:**
+  - Sidebar admin mengadopsi desain khas NutriKos (`rounded-r-3xl`, `bg-brand-dark`, tab pill `rounded-l-full`) yang responsif di ponsel, tablet, dan desktop.
+  - Tombol cepat **"Dashboard Admin"** otomatis muncul di Header & Sidebar mahasiswa khusus bagi akun Admin untuk kemudahan berpindah mode.
+
 ---
 
 ## 🛠️ Arsitektur Teknologi (Tech Stack)
@@ -85,18 +114,21 @@ Mahasiswa perantau sering kali menghadapi kendala dalam menjaga pola makan sehat
 
 ## 🗄️ Struktur Database (Supabase PostgreSQL)
 
-Aplikasi ini menggunakan 7 tabel utama di skema `public`:
+Aplikasi ini menggunakan 10 tabel utama di skema `public` dengan pengamanan Row Level Security (RLS):
 
 ```
-├── pengguna            # Identitas user, nama, kampus, avatar
+├── pengguna            # Identitas user, nama, kampus, avatar, role (admin/user), status_akun
 ├── profil_kos          # Bujet harian, daftar alat masak (JSONB), pantangan, lokasi
 ├── bahan_sisa          # Daftar stok bahan makanan yang dimiliki di kos
 ├── jadwal_makan        # Jadwal menu terpilih hari ini (sarapan, siang, malam) + porsi
 ├── favorit             # Daftar ID resep yang ditandai sebagai favorit
 ├── riwayat_menu        # Riwayat konsumsi makanan harian untuk grafik & gizi
-└── daftar_belanja      # Item belanja manual / tambahan di luar paket menu
+├── daftar_belanja      # Item belanja manual / tambahan di luar paket menu
+├── aktivitas_admin     # Audit trail log aktivitas administratif (tambah resep, edit, suspend)
+├── menu_resep          # Katalog resep makanan dinamis yang dikelola Admin
+└── pengumuman          # Banner pengumuman & tips hemat global untuk mahasiswa
 ```
-*Script SQL pembuatan tabel dan policy RLS lengkap tersedia di folder `supabase/schema.sql`.*
+*Script SQL pembuatan tabel dan policy RLS lengkap tersedia di folder `supabase/` (`schema.sql`, `admin_migration.sql`, `menu_resep_migration.sql`, `pengumuman_migration.sql`).*
 
 ---
 
@@ -150,14 +182,31 @@ Buka browser di [http://localhost:3000](http://localhost:3000). *(Aplikasi diopt
 ```
 NutriKos/
 ├── app/
+│   ├── admin/                       # Panel Dashboard Admin (SSR Auth & RBAC)
+│   │   ├── page.jsx                 # Dashboard statistik realtime & tren pertumbuhan
+│   │   ├── pengguna/page.jsx        # Manajemen akun, edit, suspend, reset password, CSV
+│   │   ├── menu/page.jsx            # Manajemen katalog resep makanan & kalkulasi bahan
+│   │   ├── pengumuman/page.jsx      # Manajemen pengumuman global ke Beranda mahasiswa
+│   │   ├── aktivitas/page.jsx       # Log riwayat aktivitas admin (audit trail)
+│   │   ├── pengaturan/page.jsx      # Pengaturan akun admin & status konfigurasi server
+│   │   └── layout.jsx               # Layout server component dengan proteksi role admin
 │   ├── api/
+│   │   ├── admin/                   # REST API tertutup khusus Admin (Server-side Auth)
+│   │   │   ├── stats/route.js       # API statistik agregat pengguna & pertumbuhan
+│   │   │   ├── users/route.js       # API CRUD pengguna, filter, paginasi, & Supabase Auth
+│   │   │   ├── menu/route.js        # API CRUD katalog resep masakan
+│   │   │   ├── announcements/       # API CRUD siaran pengumuman global
+│   │   │   ├── activities/route.js  # API audit trail aktivitas admin
+│   │   │   └── settings/route.js    # API konfigurasi sistem & profil admin
+│   │   ├── menu/route.js            # API publik sinkronisasi resep aktif ke mahasiswa
+│   │   ├── pengumuman/route.js      # API publik pengumuman aktif untuk Beranda
 │   │   ├── cek-supabase/route.js    # Endpoint uji koneksi database
 │   │   └── rekomendasi/route.js     # Endpoint LLM Gemini AI & validasi aturan
 │   ├── bahan-sisa/page.jsx          # Halaman cek & olah bahan sisa
 │   ├── belanja/page.jsx             # Halaman daftar belanja & estimasi harga
-│   ├── beranda/page.jsx             # Dashboard utama akun login
+│   ├── beranda/page.jsx             # Dashboard utama akun login & banner pengumuman
 │   ├── gizi/page.jsx                # Halaman evaluasi & skor gizi mingguan
-│   ├── login/page.jsx               # Form autentikasi login pengguna
+│   ├── login/page.jsx               # Form autentikasi login pengguna & redirect role
 │   ├── lupa-sandi/page.jsx          # Form permintaan reset password
 │   ├── menu/
 │   │   ├── [id]/page.jsx            # Detail resep & checklist bahan
@@ -170,23 +219,29 @@ NutriKos/
 │   ├── layout.jsx                   # Root layout, fonts, meta tags
 │   └── page.jsx                     # Landing page utama publik
 ├── components/
+│   ├── admin/
+│   │   └── AdminShell.jsx           # Shell layout admin: drawer rounded-r khas NutriKos
 │   ├── AppProvider.jsx              # Global state provider & kalkulasi lokal
 │   ├── BottomNav.jsx                # 5 tab navigasi bawah khusus layar ponsel
 │   ├── ChatAI.jsx                   # Widget interaktif Tanya AI (Gemini)
-│   ├── Header.jsx                   # Fixed header: search, notif bell, profil
+│   ├── Header.jsx                   # Fixed header: search, notif bell, profil, shortcut admin
 │   ├── RecipeCard.jsx               # Komponen kartu resep masakan serbaguna
 │   ├── Ring.jsx                     # Komponen lingkaran persentase nutrisi
 │   ├── Shell.jsx                    # Kerangka tata letak, proteksi rute & navigasi
 │   ├── Sidebar.jsx                  # Drawer navigasi mobile & sidebar desktop
 │   └── SinkronData.jsx              # Sinkronisasi data lokal ke Supabase database
 ├── lib/
-│   ├── data.js                      # Database 50 resep & 80 bahan masakan kos
+│   ├── admin-auth.js                # Server-side guard requireAdmin & audit logger
+│   ├── data.js                      # Database resep, bahan, & registry resep dinamis
 │   ├── recommend.js                 # Algoritma penyusunan menu & kalkulator gizi
 │   ├── ai.js                        # Client handler request Gemini AI
-│   └── supabase/                    # Inisialisasi Supabase client & server-side
+│   └── supabase/                    # Client (anon) & Server Admin (service_role)
 ├── supabase/
-│   └── schema.sql                   # DDL skema tabel & kebijakan RLS Supabase
-├── middleware.js                    # SSR Auth protection & routing redirect
+│   ├── schema.sql                   # DDL skema tabel & kebijakan RLS dasar
+│   ├── admin_migration.sql          # Migrasi kolom role, status akun, & aktivitas admin
+│   ├── menu_resep_migration.sql     # Migrasi tabel menu resep & seed 50 resep
+│   └── pengumuman_migration.sql     # Migrasi tabel pengumuman global mahasiswa
+├── middleware.js                    # SSR Auth protection, status suspension, & Admin guard
 └── package.json
 ```
 
