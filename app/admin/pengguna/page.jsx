@@ -8,6 +8,7 @@ import {
   Download,
   Edit3,
   Eye,
+  KeyRound,
   Plus,
   Power,
   PowerOff,
@@ -39,6 +40,8 @@ export default function AdminPenggunaPage() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [modalEdit, setModalEdit] = useState(null);
   const [modalHapus, setModalHapus] = useState(null);
+  const [modalResetPw, setModalResetPw] = useState(null);
+  const [pwBaru, setPwBaru] = useState('');
   const [hapusPermanen, setHapusPermanen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
@@ -246,6 +249,34 @@ export default function AdminPenggunaPage() {
       muatUsers(pagination.page);
     } catch (e) {
       setFormError(e.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const bukaResetPassword = (u) => {
+    setModalResetPw(u);
+    setPwBaru(`NutriKos${Math.floor(1000 + Math.random() * 9000)}!`);
+    setFormError('');
+  };
+
+  const simpanResetPassword = async (e) => {
+    e.preventDefault();
+    if (!modalResetPw) return;
+    setSubmitting(true);
+    setFormError('');
+    try {
+      const res = await fetch(`/api/admin/users/${modalResetPw.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ aksi: 'reset_password', password: pwBaru }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Gagal mengubah password.');
+      showToast(`Kata sandi akun ${modalResetPw.email} berhasil direset!`);
+      setModalResetPw(null);
+    } catch (err) {
+      setFormError(err.message);
     } finally {
       setSubmitting(false);
     }
@@ -476,6 +507,14 @@ export default function AdminPenggunaPage() {
                             className="rounded-lg p-1.5 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700"
                           >
                             <Edit3 size={16} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => bukaResetPassword(u)}
+                            title="Reset Kata Sandi"
+                            className="rounded-lg p-1.5 text-blue-600 hover:bg-blue-50"
+                          >
+                            <KeyRound size={16} />
                           </button>
                           <button
                             type="button"
@@ -913,6 +952,69 @@ export default function AdminPenggunaPage() {
                 {submitting ? 'Memproses...' : 'Hapus Akun'}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Reset Password */}
+      {modalResetPw && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" onClick={() => setModalResetPw(null)} />
+          <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100 text-blue-600">
+              <KeyRound size={24} />
+            </div>
+            <h3 className="text-center text-lg font-extrabold text-slate-800">Reset Kata Sandi Pengguna</h3>
+            <div className="mt-3 rounded-xl bg-slate-50 p-3 text-center text-sm border border-slate-200">
+              <div className="font-extrabold text-slate-800">{modalResetPw.nama || 'Tanpa Nama'}</div>
+              <div className="text-xs text-slate-500">{modalResetPw.email}</div>
+            </div>
+
+            <form onSubmit={simpanResetPassword} className="mt-4 space-y-3">
+              <div>
+                <label className="label">Kata Sandi Baru</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    required
+                    value={pwBaru}
+                    onChange={(e) => setPwBaru(e.target.value)}
+                    className="input flex-1 font-mono text-sm"
+                    placeholder="Minimal 6 karakter"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setPwBaru(`NutriKos${Math.floor(1000 + Math.random() * 9000)}!`)}
+                    className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                    title="Buat kata sandi acak baru"
+                  >
+                    Acak
+                  </button>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-400">
+                  Pengguna bisa langsung masuk menggunakan password ini setelah disimpan.
+                </p>
+              </div>
+
+              {formError && <p className="rounded-xl bg-red-50 p-2.5 text-xs font-semibold text-red-700">{formError}</p>}
+
+              <div className="mt-5 flex gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setModalResetPw(null)}
+                  className="btn btn-soft flex-1"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="flex-1 rounded-xl bg-blue-600 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-60"
+                >
+                  {submitting ? 'Menyimpan...' : 'Simpan Password'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

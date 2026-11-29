@@ -146,6 +146,32 @@ export async function PATCH(request, { params }) {
       return NextResponse.json({ message: `Akun ${target.nama || target.email} berhasil diaktifkan kembali.` });
     }
 
+    // 2b) Reset kata sandi pengguna langsung oleh Admin
+    if (aksi === 'reset_password') {
+      const passwordBaru = String(body.password || '').trim();
+      if (!passwordBaru || passwordBaru.length < 6) {
+        return NextResponse.json({ error: 'Password baru minimal 6 karakter.' }, { status: 400 });
+      }
+
+      const { error: authErr } = await adminClient.auth.admin.updateUserById(id, {
+        password: passwordBaru,
+      });
+      if (authErr) throw authErr;
+
+      await catatAktivitasAdmin(adminClient, {
+        admin,
+        jenis: 'reset_password_pengguna',
+        targetId: target.id,
+        targetNama: target.nama,
+        targetEmail: target.email,
+        detail: { keterangan: 'Password diubah langsung oleh Admin' },
+      });
+
+      return NextResponse.json({
+        message: `Kata sandi akun ${target.nama || target.email} berhasil diubah.`,
+      });
+    }
+
     // 3) Edit profil & informasi akun
     const nama = body.nama !== undefined ? String(body.nama).trim() : target.nama;
     const email = body.email !== undefined ? String(body.email).trim().toLowerCase() : target.email;

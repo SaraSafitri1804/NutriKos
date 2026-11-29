@@ -35,7 +35,7 @@ export async function middleware(request) {
   };
 
   if (path.startsWith('/api/')) {
-    const isPublicApi = path === '/api/menu' || path === '/api/cek-supabase';
+    const isPublicApi = path === '/api/menu' || path === '/api/cek-supabase' || path === '/api/pengumuman';
     if (!user && !isPublicApi) return NextResponse.json({ error: 'Silakan masuk terlebih dahulu.' }, { status: 401 });
 
     // Cek status akun & role admin untuk API (aman jika migrasi belum dijalankan pada API biasa)

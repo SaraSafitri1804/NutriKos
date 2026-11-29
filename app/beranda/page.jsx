@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { Sparkles, Refrigerator, Dices, ChevronRight, Clock, ShoppingBag, Store, Eye, Leaf, UserCheck, X, ArrowRight } from 'lucide-react';
+import { Sparkles, Refrigerator, Dices, ChevronRight, Clock, ShoppingBag, Store, Eye, Leaf, UserCheck, X, ArrowRight, Megaphone, Lightbulb, AlertTriangle } from 'lucide-react';
 import { useApp, kunciTanggal } from '@/components/AppProvider';
 import { cekKelengkapanProfil, getRecipe, rupiah, targetGizi, SLOT_LABEL } from '@/lib/data';
 import { nutrisiDari, allowedRecipes, ideasFromStock } from '@/lib/recommend';
@@ -20,6 +20,16 @@ export default function Beranda() {
   const [loading, setLoading] = useState(false);
   const [jamSekarang, setJamSekarang] = useState(null);
   const [tutupBannerProfil, setTutupBannerProfil] = useState(false);
+  const [pengumumanList, setPengumumanList] = useState([]);
+
+  useEffect(() => {
+    fetch('/api/pengumuman')
+      .then((r) => r.json())
+      .then((res) => {
+        if (Array.isArray(res?.data)) setPengumumanList(res.data);
+      })
+      .catch(() => {});
+  }, []);
 
   const kunciBanner = `nutrikos-hide-onboarding-${profile?.akunId || 'lokal'}`;
   useEffect(() => {
@@ -98,6 +108,55 @@ export default function Beranda() {
 
   return (
     <div className="space-y-4 sm:space-y-6 w-full min-w-0 max-w-full">
+      {/* Pengumuman Global dari Admin NutriKos */}
+      {pengumumanList.map((p) => {
+        const isTips = p.tipe === 'tips';
+        const isPeringatan = p.tipe === 'peringatan';
+        const isSukses = p.tipe === 'sukses';
+        const bgWarna = isPeringatan
+          ? 'border-rose-200 bg-rose-50/90 text-rose-950'
+          : isTips
+          ? 'border-amber-200 bg-amber-50/90 text-amber-950'
+          : isSukses
+          ? 'border-emerald-200 bg-emerald-50/90 text-emerald-950'
+          : 'border-blue-200 bg-blue-50/90 text-blue-950';
+
+        const iconBg = isPeringatan
+          ? 'bg-rose-100 text-rose-700'
+          : isTips
+          ? 'bg-amber-100 text-amber-800'
+          : isSukses
+          ? 'bg-emerald-100 text-emerald-800'
+          : 'bg-blue-100 text-blue-800';
+
+        return (
+          <section
+            key={p.id}
+            className={`relative overflow-hidden rounded-3xl border p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${bgWarna}`}
+          >
+            <div className="flex items-start gap-3.5 min-w-0 flex-1">
+              <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${iconBg}`}>
+                {isTips ? <Lightbulb size={22} /> : isPeringatan ? <AlertTriangle size={22} /> : <Megaphone size={22} />}
+              </div>
+              <div className="min-w-0 flex-1 space-y-1">
+                <h3 className="text-sm sm:text-base font-extrabold">{p.judul}</h3>
+                <p className="text-xs sm:text-sm opacity-90 leading-relaxed">{p.pesan}</p>
+              </div>
+            </div>
+
+            {p.tautan && (
+              <Link
+                href={p.tautan}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-bold shadow-xs hover:bg-slate-50 transition text-slate-800"
+              >
+                <span>Lihat Selengkapnya</span>
+                <ArrowRight size={14} />
+              </Link>
+            )}
+          </section>
+        );
+      })}
+
       {/* Pemberitahuan lengkapi data diri untuk akun baru / data profil kosong */}
       {kelengkapan.perluDilengkapi && !tutupBannerProfil && (
         <section

@@ -7,6 +7,7 @@ import {
   Bell,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
   Settings,
   ShieldCheck,
@@ -22,6 +23,7 @@ const MENU_ADMIN = [
   { href: '/admin', label: 'Dashboard', Icon: LayoutDashboard },
   { href: '/admin/pengguna', label: 'Manajemen Pengguna', Icon: Users },
   { href: '/admin/menu', label: 'Manajemen Resep', Icon: UtensilsCrossed },
+  { href: '/admin/pengumuman', label: 'Pengumuman Global', Icon: Megaphone },
   { href: '/admin/aktivitas', label: 'Aktivitas Pengguna', Icon: Activity },
   { href: '/admin/pengaturan', label: 'Pengaturan Admin', Icon: Settings },
 ];
@@ -30,6 +32,7 @@ const JUDUL_HALAMAN = {
   '/admin': 'Dashboard Admin',
   '/admin/pengguna': 'Manajemen Pengguna',
   '/admin/menu': 'Manajemen Resep & Menu Makanan',
+  '/admin/pengumuman': 'Pengumuman Global Mahasiswa',
   '/admin/aktivitas': 'Aktivitas Pengguna & Log Admin',
   '/admin/pengaturan': 'Pengaturan Admin',
 };
